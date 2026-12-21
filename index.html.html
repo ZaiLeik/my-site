@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Fuel Tank Dipstick Calculator</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Padauk', 'Myanmar Text', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#fffbeb',
+              100: '#fef3c7',
+              500: '#f59e0b',
+              600: '#d97706',
+              700: '#b45309',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <!-- Google Fonts: Inter & Padauk (Myanmar) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Padauk:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    /* Custom smooth transitions & range slider styling */
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Inter', 'Padauk', 'Myanmar Text', system-ui, sans-serif;
+      overscroll-behavior-y: contain;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 10px;
+      border-radius: 9999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #f59e0b;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+      cursor: pointer;
+    }
+    .dark input[type="range"]::-webkit-slider-thumb {
+      border-color: #0f172a;
+    }
+    /* Liquid wave subtle animation */
+    @keyframes waveShift {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-2px); }
+    }
+    .liquid-surface {
+      animation: waveShift 2.8s ease-in-out infinite;
+    }
+    /* Hide scrollbar for clean mobile tabs */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    /* Modal backdrop */
+    .modal-enter {
+      animation: fadeIn 0.18s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.97); }
+      to { opacity: 1; transform: scale(1); }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200 pb-24">
+
+  <!-- Top App Bar -->
+  <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 shadow-sm">
+    <div class="max-w-3xl mx-auto px-3 sm:px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center shadow-sm shrink-0">
+          <!-- Fuel Tank Icon -->
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="6" width="20" height="12" rx="6"></rect>
+            <path d="M6 12h12"></path>
+            <path d="M12 6V3"></path>
+            <path d="M9 3h6"></path>
+          </svg>
+        </div>
+        <div class="truncate">
+          <h1 id="appTitle" class="font-bold text-base sm:text-lg leading-tight truncate">Fuel Tank Calculator</h1>
+          <p id="appSubtitle" class="text-xs text-slate-500 dark:text-slate-400 truncate">Offline Dipstick & Volume Tool</p>
+        </div>
+      </div>
+
+      <!-- Header Controls -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <!-- Bilingual Toggle -->
+        <button id="langToggle" type="button"
+          class="px-2.5 py-1.5 rounded-xl text-xs font-bold border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-amber-50 dark:hover:bg-slate-700 transition active:scale-95">
+          EN / မြန်မာ
+        </button>
+        <!-- Dark Mode Toggle -->
+        <button id="themeToggle" type="button" aria-label="Toggle dark mode"
+          class="p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition active:scale-95">
+          <svg id="sunIcon" class="w-4 h-4 hidden dark:block text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="5"></circle>
+            <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path>
+          </svg>
+          <svg id="moonIcon" class="w-4 h-4 block dark:hidden text-slate-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-3xl mx-auto px-3 sm:px-4 pt-4 space-y-4">
+
+    <!-- Total Summary Dashboard Card -->
+    <section class="rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 dark:from-slate-900 dark:to-slate-900 text-white p-4 shadow-md border border-slate-700/60">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <p id="summaryTitle" class="text-xs uppercase tracking-wider text-amber-400 font-bold">Total Plant Summary</p>
+          <p id="summarySub" class="text-[11px] text-slate-300">Combined stock across all tanks</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <!-- Copy Report Button -->
+          <button id="copyReportBtn" type="button"
+            class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 shadow transition active:scale-95">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span id="copyReportLabel">Copy Report</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+        <div class="bg-white/10 rounded-xl p-3 backdrop-blur-sm">
+          <p id="sumGrossLabel" class="text-[11px] text-slate-300">Total Measured</p>
+          <p id="sumGrossVal" class="text-lg sm:text-xl font-extrabold text-white mt-0.5">-</p>
+        </div>
+        <div class="bg-white/10 rounded-xl p-3 backdrop-blur-sm">
+          <p id="sumNetLabel" class="text-[11px] text-slate-300">Net Usable</p>
+          <p id="sumNetVal" class="text-lg sm:text-xl font-extrabold text-emerald-400 mt-0.5">-</p>
+        </div>
+        <div class="bg-white/10 rounded-xl p-3 backdrop-blur-sm col-span-2 sm:col-span-1 flex sm:block items-center justify-between">
+          <p id="sumCapLabel" class="text-[11px] text-slate-300">Total Capacity</p>
+          <p id="sumCapVal" class="text-base sm:text-lg font-bold text-amber-300 sm:mt-0.5">-</p>
+        </div>
+      </div>
+      <!-- Low stock alert strip -->
+      <div id="lowStockBanner" class="hidden mt-3 px-3 py-2 rounded-xl bg-red-500/20 border border-red-400/50 text-red-100 text-xs font-medium flex items-center gap-2">
+        <svg class="w-4 h-4 shrink-0 text-red-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+          <line x1="12" y1="9" x2="12" y2="13"></line>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+        <span id="lowStockText"></span>
+      </div>
+    </section>
+
+    <!-- Unit Toggles Bar -->
+    <section class="flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-slate-900 rounded-2xl p-2.5 shadow-sm border border-slate-200 dark:border-slate-800">
+      <!-- Depth Unit Toggle -->
+      <div class="flex items-center gap-1.5">
+        <span id="depthUnitTitle" class="text-xs font-semibold text-slate-500 dark:text-slate-400 pl-1">Depth:</span>
+        <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-0.5">
+          <button type="button" data-depth-unit="cm" class="depth-unit-btn px-3 py-1 rounded-lg text-xs font-bold transition">cm</button>
+          <button type="button" data-depth-unit="in" class="depth-unit-btn px-3 py-1 rounded-lg text-xs font-bold transition">in</button>
+        </div>
+      </div>
+
+      <!-- Volume Unit Toggle -->
+      <div class="flex items-center gap-1.5">
+        <span id="volUnitTitle" class="text-xs font-semibold text-slate-500 dark:text-slate-400 pl-1">Volume:</span>
+        <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-0.5">
+          <button type="button" data-vol-unit="L" class="vol-unit-btn px-3 py-1 rounded-lg text-xs font-bold transition">Liters</button>
+          <button type="button" data-vol-unit="gal" class="vol-unit-btn px-3 py-1 rounded-lg text-xs font-bold transition">US Gal</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tank Selector Pills -->
+    <section class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="tankTabs"></section>
+
+    <!-- Active Tank Card -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
+      <!-- Tank Header + Edit/Delete -->
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 id="activeTankName" class="text-xl font-extrabold text-slate-900 dark:text-white">Tank 1</h2>
+            <span id="activeTankBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">
+              Horizontal Cylinder
+            </span>
+          </div>
+          <p id="activeTankDims" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-medium">L: 246 cm • Ø: 155 cm</p>
+        </div>
+        <button id="editTankBtn" type="button"
+          class="px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition flex items-center gap-1 shrink-0">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+          </svg>
+          <span id="editBtnLabel">Edit</span>
+        </button>
+      </div>
+
+      <!-- Visual Tank SVG Graphic -->
+      <div class="relative rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3 sm:p-4 flex flex-col items-center">
+        <!-- Fill % Badge -->
+        <div id="percentBadge" class="absolute top-3 right-3 px-3 py-1 rounded-full text-sm font-extrabold shadow-sm bg-emerald-600 text-white">
+          0.0%
+        </div>
+        <!-- Dead Stock Status Badge -->
+        <div id="deadStockBadge" class="hidden absolute top-3 left-3 px-2.5 py-1 rounded-full text-[11px] font-bold bg-red-600 text-white shadow-sm">
+          LOW / DEAD STOCK
+        </div>
+
+        <svg id="tankSvg" viewBox="0 0 360 190" class="w-full max-w-md h-auto mt-3" role="img" aria-label="Fuel tank fill level diagram">
+          <defs>
+            <!-- Horizontal Cylinder Clip -->
+            <clipPath id="horizClip">
+              <rect x="40" y="25" width="280" height="140" rx="56" ry="70"></rect>
+            </clipPath>
+            <!-- Vertical Cylinder Clip -->
+            <clipPath id="vertClip">
+              <rect x="115" y="18" width="130" height="154" rx="18" ry="12"></rect>
+            </clipPath>
+            <!-- Fuel Gradient -->
+            <linearGradient id="fuelGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fbbf24" />
+              <stop offset="60%" stop-color="#f59e0b" />
+              <stop offset="100%" stop-color="#d97706" />
+            </linearGradient>
+            <!-- Low Fuel Gradient -->
+            <linearGradient id="fuelLowGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f87171" />
+              <stop offset="100%" stop-color="#dc2626" />
+            </linearGradient>
+            <!-- Tank Metal Sheen -->
+            <linearGradient id="tankSheen" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.28" />
+              <stop offset="22%" stop-color="#ffffff" stop-opacity="0.06" />
+              <stop offset="80%" stop-color="#000000" stop-opacity="0.05" />
+              <stop offset="100%" stop-color="#000000" stop-opacity="0.18" />
+            </linearGradient>
+          </defs>
+
+          <!-- Tank Body Group (drawn dynamically via JS) -->
+          <g id="tankSvgGroup"></g>
+        </svg>
+
+        <!-- Depth Indicator Below SVG -->
+        <div class="w-full flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-1 px-2">
+          <span id="svgLegendDead" class="flex items-center gap-1.5">
+            <span class="inline-block w-3 h-3 rounded-sm bg-red-500/40 border border-dashed border-red-500"></span>
+            <span id="deadLegendText">Dead Stock (ဆီခံ)</span>
+          </span>
+          <span id="svgMaxDepthText">Max: 155 cm</span>
+        </div>
+      </div>
+
+      <!-- Calculator Mode Switch: Normal vs Reverse -->
+      <div class="grid grid-cols-2 rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
+        <button id="modeDepthBtn" type="button" class="py-2 rounded-lg text-xs sm:text-sm font-bold transition">
+          Depth → Volume
+        </button>
+        <button id="modeReverseBtn" type="button" class="py-2 rounded-lg text-xs sm:text-sm font-bold transition">
+          Volume → Depth
+        </button>
+      </div>
+
+      <!-- Depth Input Mode -->
+      <div id="depthInputPanel" class="space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <label for="depthNumberInput" id="filledDepthLabel" class="text-sm font-bold text-slate-800 dark:text-slate-100">
+            Filled Depth (cm)
+          </label>
+          <span id="depthHint" class="text-xs font-medium text-slate-500 dark:text-slate-400">0 – 155 cm</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <input id="depthNumberInput" type="number" inputmode="decimal" step="0.1" min="0" placeholder="0"
+            class="w-full rounded-xl border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-4 py-3 text-2xl font-extrabold text-slate-900 dark:text-white focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none transition" />
+          <button id="clearDepthBtn" type="button"
+            class="px-3.5 py-3.5 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 font-bold text-sm text-slate-700 dark:text-slate-200 transition">
+            0
+          </button>
+        </div>
+        <input id="depthSlider" type="range" min="0" max="155" step="0.1" value="0"
+          class="w-full bg-slate-200 dark:bg-slate-700 accent-amber-500" />
+      </div>
+
+      <!-- Reverse Volume Input Mode -->
+      <div id="reverseInputPanel" class="hidden space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <label for="targetVolInput" id="targetVolLabel" class="text-sm font-bold text-slate-800 dark:text-slate-100">
+            Target Volume (Liters)
+          </label>
+          <span id="reverseHint" class="text-xs font-medium text-slate-500 dark:text-slate-400">Max: 4,641.82 L</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <input id="targetVolInput" type="number" inputmode="decimal" step="1" min="0" placeholder="0"
+            class="w-full rounded-xl border-2 border-amber-400 dark:border-amber-600 bg-amber-50/50 dark:bg-slate-950 px-4 py-3 text-2xl font-extrabold text-slate-900 dark:text-white focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none transition" />
+        </div>
+        <div class="rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 p-3 flex items-center justify-between">
+          <span id="requiredDepthLabel" class="text-xs font-bold text-amber-900 dark:text-amber-300">Required Dipstick Depth:</span>
+          <span id="requiredDepthVal" class="text-xl font-extrabold text-amber-700 dark:text-amber-400">-</span>
+        </div>
+      </div>
+
+      <!-- Result Metrics Grid -->
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <!-- Total Capacity -->
+        <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3">
+          <p id="lblTotalCap" class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 leading-snug">
+            Total Capacity
+          </p>
+          <p id="valTotalCap" class="text-lg font-extrabold text-slate-900 dark:text-white mt-0.5">-</p>
+        </div>
+
+        <!-- Dead Stock (ဆီခံ) -->
+        <div class="rounded-xl bg-red-50/70 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 p-3">
+          <p id="lblDeadStock" class="text-[11px] font-semibold text-red-700 dark:text-red-300 leading-snug">
+            Dead Stock (ဆီခံ)
+          </p>
+          <p id="valDeadStock" class="text-lg font-extrabold text-red-700 dark:text-red-400 mt-0.5">-</p>
+          <p id="valDeadDepth" class="text-[10px] font-medium text-red-600/80 dark:text-red-300/80 mt-0.5"></p>
+        </div>
+
+        <!-- Gross / Measured Volume -->
+        <div class="rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 p-3">
+          <p id="lblGrossVol" class="text-[11px] font-semibold text-amber-800 dark:text-amber-300 leading-snug">
+            Measured Volume
+          </p>
+          <p id="valGrossVol" class="text-xl font-extrabold text-amber-700 dark:text-amber-400 mt-0.5">-</p>
+        </div>
+
+        <!-- Net Usable Volume -->
+        <div id="netCard" class="rounded-xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/50 p-3">
+          <p id="lblNetVol" class="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 leading-snug">
+            Net Usable Volume
+          </p>
+          <p id="valNetVol" class="text-xl font-extrabold text-emerald-700 dark:text-emerald-400 mt-0.5">-</p>
+        </div>
+      </div>
+
+      <!-- Save Reading Action -->
+      <div class="flex flex-col sm:flex-row gap-2 pt-1">
+        <input id="readingNoteInput" type="text" placeholder="Optional note (e.g., Morning check, Refill)..."
+          class="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3.5 py-2.5 text-sm focus:border-amber-500 outline-none" />
+        <button id="saveReadingBtn" type="button"
+          class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow flex items-center justify-center gap-2 transition active:scale-95 shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+            <polyline points="17 21 17 13 7 13 7 21"></polyline>
+            <polyline points="7 3 7 8 15 8"></polyline>
+          </svg>
+          <span id="saveReadingLabel">Save Reading</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- All Tanks Quick Overview Table -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-800">
+      <div class="flex items-center justify-between mb-3">
+        <h3 id="allTanksTitle" class="text-sm font-extrabold uppercase tracking-wide text-slate-700 dark:text-slate-200">
+          All Tanks Overview
+        </h3>
+        <button id="addTankBtn" type="button"
+          class="px-3 py-1.5 rounded-xl bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 text-xs font-bold flex items-center gap-1 hover:opacity-90 transition active:scale-95">
+          <span>+</span>
+          <span id="addTankLabel">Add Tank</span>
+        </button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs sm:text-sm border-collapse">
+          <thead>
+            <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
+              <th class="py-2 pr-2 font-semibold" id="thTank">Tank</th>
+              <th class="py-2 px-2 font-semibold text-right" id="thDepth">Depth</th>
+              <th class="py-2 px-2 font-semibold text-right" id="thGross">Measured</th>
+              <th class="py-2 px-2 font-semibold text-right" id="thNet">Net</th>
+              <th class="py-2 pl-2 font-semibold text-right">%</th>
+            </tr>
+          </thead>
+          <tbody id="overviewTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/70"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Reading History Section -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-800">
+      <div class="flex items-center justify-between mb-3">
+        <h3 id="historyTitle" class="text-sm font-extrabold uppercase tracking-wide text-slate-700 dark:text-slate-200">
+          Reading History
+        </h3>
+        <button id="clearHistoryBtn" type="button"
+          class="text-xs font-semibold text-red-600 dark:text-red-400 hover:underline">
+          Clear All
+        </button>
+      </div>
+      <div id="historyList" class="space-y-2"></div>
+    </section>
+
+    <!-- Offline Install Tip -->
+    <p id="installTip" class="text-center text-xs text-slate-500 dark:text-slate-400 px-2 pb-2">
+      Tip: Open this file in Android Chrome → Menu (⋮) → "Add to Home screen" to use it like an offline app.
+    </p>
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-sm font-bold shadow-xl transition">
+  </div>
+
+  <!-- Add / Edit Tank Modal -->
+  <div id="tankModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="modal-enter bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="modalTitle" class="text-lg font-extrabold">Add Custom Tank</h3>
+        <button id="closeModalBtn" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <form id="tankForm" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300" id="lblModalName">Tank Name</label>
+          <input id="mName" type="text" required placeholder="e.g., Tank 3"
+            class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2.5 text-sm font-semibold focus:border-amber-500 outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300" id="lblModalOrient">Tank Orientation</label>
+          <select id="mOrient"
+            class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2.5 text-sm font-semibold focus:border-amber-500 outline-none">
+            <option value="horizontal">Horizontal Cylinder (Lying)</option>
+            <option value="vertical">Vertical Cylinder (Standing)</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300" id="lblModalLen">Length / Height (cm)</label>
+            <input id="mLength" type="number" step="0.1" min="1" required placeholder="246"
+              class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2.5 text-sm font-semibold focus:border-amber-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300" id="lblModalDia">Diameter (cm)</label>
+            <input id="mDiameter" type="number" step="0.1" min="1" required placeholder="155"
+              class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2.5 text-sm font-semibold focus:border-amber-500 outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300" id="lblModalDead">Dead Stock / ဆီခံ (Liters)</label>
+          <input id="mDeadStock" type="number" step="0.01" min="0" value="0"
+            class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2.5 text-sm font-semibold focus:border-amber-500 outline-none" />
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-2">
+          <button id="deleteTankBtn" type="button"
+            class="hidden px-4 py-2.5 rounded-xl bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300 text-xs font-bold hover:bg-red-200 transition">
+            Delete
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button id="cancelModalBtn" type="button"
+              class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+              Cancel
+            </button>
+            <button type="submit"
+              class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold shadow transition">
+              Save Tank
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // CONSTANTS & TRANSLATIONS
+    // =========================================================
+    const STORAGE_KEY_TANKS = 'fuel_calc_tanks_v1';
+    const STORAGE_KEY_HISTORY = 'fuel_calc_history_v1';
+    const STORAGE_KEY_PREFS = 'fuel_calc_prefs_v1';
+    const LITERS_PER_GALLON = 3.785411784;
+    const CM_PER_INCH = 2.54;
+
+    // Exact preloaded tanks matching the factory spreadsheet
+    const DEFAULT_TANKS = [
+      {
+        id: 'tank-1',
+        name: 'Tank 1',
+        length: 246,       // cm
+        diameter: 155,     // cm
+        deadStock: 22.15,  // Liters (ဆီခံ)
+        orientation: 'horizontal',
+        depthCm: 0
+      },
+      {
+        id: 'tank-2',
+        name: 'Tank 2',
+        length: 730,       // cm
+        diameter: 184,     // cm
+        deadStock: 815.00, // Liters (ဆီခံ)
+        orientation: 'horizontal',
+        depthCm: 0
+      },
+      {
+        id: 'barrel-1',
+        name: 'Barrel',
+        length: 87,        // cm
+        diameter: 56.8,    // cm
+        deadStock: 0,      // Liters (ဆီခံ)
+        orientation: 'horizontal',
+        depthCm: 0
+      }
+    ];
+
+    const I18N = {
+      en: {
+        appTitle: 'Fuel Tank Calculator',
+        appSubtitle: 'Offline Dipstick & Volume Tool',
+        summaryTitle: 'Total Plant Summary',
+        summarySub: 'Combined stock across all tanks',
+        copyReport: 'Copy Report',
+        sumGross: 'Total Measured',
+        sumNet: 'Net Usable',
+        sumCap: 'Total Capacity',
+        depthUnit: 'Depth:',
+        volUnit: 'Volume:',
+        horizontal: 'Horizontal Cylinder',
+        vertical: 'Vertical Cylinder',
+        edit: 'Edit',
+        deadLegend: 'Dead Stock (ဆီခံ)',
+        lowDeadBadge: 'NEAR / BELOW DEAD STOCK',
+        modeDepth: 'Depth → Volume',
+        modeReverse: 'Volume → Depth',
+        filledDepth: 'Filled Depth',
+        targetVol: 'Target Volume',
+        requiredDepth: 'Required Dipstick Depth:',
+        totalCap: 'Total Capacity',
+        deadStock: 'Dead Stock (ဆီခံ)',
+        grossVol: 'Measured Volume',
+        netVol: 'Net Usable Volume',
+        saveReading: 'Save Reading',
+        notePlaceholder: 'Optional note (e.g., Morning check, Refill)...',
+        allTanks: 'All Tanks Overview',
+        addTank: 'Add Tank',
+        thTank: 'Tank',
+        thDepth: 'Depth',
+        thGross: 'Measured',
+        thNet: 'Net',
+        historyTitle: 'Reading History',
+        clearAll: 'Clear All',
+        noHistory: 'No saved readings yet. Enter a depth and tap "Save Reading".',
+        installTip: 'Tip: Open in Android Chrome → Menu (⋮) → "Add to Home screen" to use offline like an app.',
+        copiedMsg: 'Report copied! Ready to paste into Viber/Telegram.',
+        savedMsg: 'Reading saved to history.',
+        lowStockAlert: (names) => `Low stock warning (near/below dead stock): ${names}`
+      },
+      mm: {
+        appTitle: 'ဆီတိုင်ကီ တိုင်းတာရေး',
+        appSubtitle: 'အင်တာနက်မလိုဘဲ အသုံးပြုနိုင်သည်',
+        summaryTitle: 'စုစုပေါင်း ဆီလက်ကျန်အနှစ်ချုပ်',
+        summarySub: 'တိုင်ကီအားလုံးရှိ စုစုပေါင်းပမာဏ',
+        copyReport: 'အစီရင်ခံစာ ကူးယူမည်',
+        sumGross: 'တိုင်းတာချက် စုစုပေါင်း',
+        sumNet: 'အသုံးပြုနိုင်သည့် ဆီ',
+        sumCap: 'စုစုပေါင်းဝင့်ဆံ့သည်ဆီ',
+        depthUnit: 'အနက်:',
+        volUnit: 'ပမာဏ:',
+        horizontal: 'အလျားလိုက် တိုင်ကီ',
+        vertical: 'ဒေါင်လိုက် တိုင်ကီ',
+        edit: 'ပြင်မည်',
+        deadLegend: 'ဆီခံ (Dead Stock)',
+        lowDeadBadge: 'ဆီခံအဆင့် နီးကပ်/လျော့နည်းနေသည်',
+        modeDepth: 'အနက် → ဆီပမာဏ',
+        modeReverse: 'ဆီပမာဏ → အနက်',
+        filledDepth: 'ဆီအနက် (Filled Depth)',
+        targetVol: 'လိုချင်သော ဆီပမာဏ',
+        requiredDepth: 'လိုအပ်သော တိုင်းတံအနက်:',
+        totalCap: 'စုစုပေါင်းဝင့်ဆံ့သည်ဆီ',
+        deadStock: 'ဆီခံ (Dead Stock)',
+        grossVol: 'တိုင်းတာချက်အရ ဆီပမာဏ',
+        netVol: 'အသုံးပြုနိုင်သည့် ဆီပမာဏ',
+        saveReading: 'မှတ်တမ်းသိမ်းမည်',
+        notePlaceholder: 'မှတ်ချက်ထည့်ရန် (ဥပမာ- မနက်ပိုင်းစစ်ဆေးချက်)...',
+        allTanks: 'တိုင်ကီအားလုံး အနှစ်ချုပ်',
+        addTank: 'တိုင်ကီအသစ်ထည့်',
+        thTank: 'တိုင်ကီ',
+        thDepth: 'အနက်',
+        thGross: 'တိုင်းတာချက်',
+        thNet: 'သုံးနိုင်ဆီ',
+        historyTitle: 'တိုင်းတာမှု မှတ်တမ်းများ',
+        clearAll: 'အားလုံးဖျက်မည်',
+        noHistory: 'မှတ်တမ်းမရှိသေးပါ။ ဆီအနက်ထည့်ပြီး "မှတ်တမ်းသိမ်းမည်" ကို နှိပ်ပါ။',
+        installTip: 'အကြံပြုချက်: Android Chrome တွင် ဖွင့်ပြီး Menu (⋮) → "Add to Home screen" နှိပ်ပါက App ကဲ့သို့ သုံးနိုင်ပါသည်။',
+        copiedMsg: 'အစီရင်ခံစာ ကူးယူပြီးပါပြီ (Viber/Telegram သို့ Paste လုပ်နိုင်ပါသည်)',
+        savedMsg: 'မှတ်တမ်းသိမ်းဆည်းပြီးပါပြီ။',
+        lowStockAlert: (names) => `ဆီနည်းနေကြောင်း သတိပေးချက် (ဆီခံအနီး/အောက်): ${names}`
+      }
+    };
+
+    // =========================================================
+    // STATE
+    // =========================================================
+    let tanks = loadJSON(STORAGE_KEY_TANKS, DEFAULT_TANKS);
+    let historyLogs = loadJSON(STORAGE_KEY_HISTORY, []);
+    let prefs = loadJSON(STORAGE_KEY_PREFS, {
+      lang: 'en',
+      depthUnit: 'cm',
+      volUnit: 'L',
+      dark: false,
+      activeTankId: tanks[0]?.id || 'tank-1',
+      mode: 'depth' // 'depth' | 'reverse'
+    });
+    let editingTankId = null;
+
+    // Ensure valid active tank
+    if (!tanks.some(t => t.id === prefs.activeTankId)) {
+      prefs.activeTankId = tanks[0].id;
+    }
+
+    // Apply initial theme
+    if (prefs.dark) document.documentElement.classList.add('dark');
+
+    // =========================================================
+    // STORAGE HELPERS
+    // =========================================================
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY_TANKS, JSON.stringify(tanks));
+        localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(historyLogs));
+        localStorage.setItem(STORAGE_KEY_PREFS, JSON.stringify(prefs));
+      } catch {
+        // Ignore storage quota errors gracefully
+      }
+    }
+
+    // =========================================================
+    // EXACT CYLINDER MATH (cm³ -> Liters = / 1000)
+    // =========================================================
+    function getMaxDepthCm(tank) {
+      return tank.orientation === 'vertical' ? tank.length : tank.diameter;
+    }
+
+    function getTotalCapacityLiters(tank) {
+      const r = tank.diameter / 2;
+      const volCm3 = Math.PI * r * r * tank.length;
+      return volCm3 / 1000;
+    }
+
+    // Exact circular segment area for horizontal cylinder
+    function calculateVolumeLiters(tank, depthCm) {
+      const maxH = getMaxDepthCm(tank);
+      const h = Math.max(0, Math.min(Number(depthCm) || 0, maxH));
+      if (h === 0) return 0;
+
+      const r = tank.diameter / 2;
+      if (tank.orientation === 'vertical') {
+        return (Math.PI * r * r * h) / 1000;
+      }
+
+      // Horizontal cylinder formula:
+      // A = r² * acos((r - h) / r) - (r - h) * sqrt(2*r*h - h²)
+      // V = A * length / 1000 (Liters)
+      const cosArg = Math.max(-1, Math.min(1, (r - h) / r));
+      const segmentArea = r * r * Math.acos(cosArg) - (r - h) * Math.sqrt(Math.max(0, 2 * r * h - h * h));
+      return (segmentArea * tank.length) / 1000;
+    }
+
+    // Binary search for exact inverse (Volume Liters -> Depth cm)
+    function calculateDepthCmFromVolume(tank, targetLiters) {
+      const cap = getTotalCapacityLiters(tank);
+      const target = Math.max(0, Math.min(Number(targetLiters) || 0, cap));
+      if (target === 0) return 0;
+      if (target >= cap) return getMaxDepthCm(tank);
+
+      let low = 0;
+      let high = getMaxDepthCm(tank);
+      for (let i = 0; i < 40; i++) {
+        const mid = (low + high) / 2;
+        if (calculateVolumeLiters(tank, mid) < target) {
+          low = mid;
+        } else {
+          high = mid;
+        }
+      }
+      return (low + high) / 2;
+    }
+
+    // =========================================================
+    // FORMATTING HELPERS
+    // =========================================================
+    function formatNum(num, decimals = 2) {
+      if (!isFinite(num)) return '-';
+      return Number(num).toLocaleString(undefined, {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+    }
+
+    function formatVol(liters, showDashForZero = true) {
+      if (!liters || liters <= 0.0001) {
+        return showDashForZero ? '-' : `0.00 ${prefs.volUnit === 'L' ? 'L' : 'gal'}`;
+      }
+      const val = prefs.volUnit === 'L' ? liters : liters / LITERS_PER_GALLON;
+      const unit = prefs.volUnit === 'L' ? 'L' : 'gal';
+      return `${formatNum(val, 2)} ${unit}`;
+    }
+
+    function formatDepth(cm, showDashForZero = false) {
+      if (showDashForZero && (!cm || cm <= 0.0001)) return '-';
+      const val = prefs.depthUnit === 'cm' ? cm : cm / CM_PER_INCH;
+      const unit = prefs.depthUnit === 'cm' ? 'cm' : 'in';
+      return `${formatNum(val, 2)} ${unit}`;
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2400);
+    }
+
+    function getActiveTank() {
+      return tanks.find(t => t.id === prefs.activeTankId) || tanks[0];
+    }
+
+    // =========================================================
+    // RENDER FUNCTIONS
+    // =========================================================
+    function renderLanguage() {
+      const t = I18N[prefs.lang];
+      document.getElementById('appTitle').textContent = t.appTitle;
+      document.getElementById('appSubtitle').textContent = t.appSubtitle;
+      document.getElementById('summaryTitle').textContent = t.summaryTitle;
+      document.getElementById('summarySub').textContent = t.summarySub;
+      document.getElementById('copyReportLabel').textContent = t.copyReport;
+      document.getElementById('sumGrossLabel').textContent = t.sumGross;
+      document.getElementById('sumNetLabel').textContent = t.sumNet;
+      document.getElementById('sumCapLabel').textContent = t.sumCap;
+      document.getElementById('depthUnitTitle').textContent = t.depthUnit;
+      document.getElementById('volUnitTitle').textContent = t.volUnit;
+      document.getElementById('editBtnLabel').textContent = t.edit;
+      document.getElementById('deadLegendText').textContent = t.deadLegend;
+      document.getElementById('deadStockBadge').textContent = t.lowDeadBadge;
+      document.getElementById('modeDepthBtn').textContent = t.modeDepth;
+      document.getElementById('modeReverseBtn').textContent = t.modeReverse;
+      document.getElementById('lblTotalCap').textContent = t.totalCap;
+      document.getElementById('lblDeadStock').textContent = t.deadStock;
+      document.getElementById('lblGrossVol').textContent = t.grossVol;
+      document.getElementById('lblNetVol').textContent = t.netVol;
+      document.getElementById('requiredDepthLabel').textContent = t.requiredDepth;
+      document.getElementById('saveReadingLabel').textContent = t.saveReading;
+      document.getElementById('readingNoteInput').placeholder = t.notePlaceholder;
+      document.getElementById('allTanksTitle').textContent = t.allTanks;
+      document.getElementById('addTankLabel').textContent = t.addTank;
+      document.getElementById('thTank').textContent = t.thTank;
+      document.getElementById('thDepth').textContent = t.thDepth;
+      document.getElementById('thGross').textContent = t.thGross;
+      document.getElementById('thNet').textContent = t.thNet;
+      document.getElementById('historyTitle').textContent = t.historyTitle;
+      document.getElementById('clearHistoryBtn').textContent = t.clearAll;
+      document.getElementById('installTip').textContent = t.installTip;
+    }
+
+    function renderUnitButtons() {
+      document.querySelectorAll('.depth-unit-btn').forEach(btn => {
+        const active = btn.dataset.depthUnit === prefs.depthUnit;
+        btn.className = `depth-unit-btn px-3 py-1 rounded-lg text-xs font-bold transition ${
+          active
+            ? 'bg-amber-500 text-slate-950 shadow-sm'
+            : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700'
+        }`;
+      });
+      document.querySelectorAll('.vol-unit-btn').forEach(btn => {
+        const active = btn.dataset.volUnit === prefs.volUnit;
+        btn.className = `vol-unit-btn px-3 py-1 rounded-lg text-xs font-bold transition ${
+          active
+            ? 'bg-amber-500 text-slate-950 shadow-sm'
+            : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700'
+        }`;
+      });
+
+      const depthBtnActive = prefs.mode === 'depth';
+      document.getElementById('modeDepthBtn').className = `py-2 rounded-lg text-xs sm:text-sm font-bold transition ${
+        depthBtnActive
+          ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
+          : 'text-slate-500 dark:text-slate-400'
+      }`;
+      document.getElementById('modeReverseBtn').className = `py-2 rounded-lg text-xs sm:text-sm font-bold transition ${
+        !depthBtnActive
+          ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
+          : 'text-slate-500 dark:text-slate-400'
+      }`;
+
+      document.getElementById('depthInputPanel').classList.toggle('hidden', !depthBtnActive);
+      document.getElementById('reverseInputPanel').classList.toggle('hidden', depthBtnActive);
+    }
+
+    function renderTankTabs() {
+      const container = document.getElementById('tankTabs');
+      container.innerHTML = '';
+      tanks.forEach(tank => {
+        const isActive = tank.id === prefs.activeTankId;
+        const cap = getTotalCapacityLiters(tank);
+        const gross = calculateVolumeLiters(tank, tank.depthCm);
+        const pct = cap > 0 ? (gross / cap) * 100 : 0;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `shrink-0 px-4 py-2 rounded-xl border text-left transition active:scale-95 ${
+          isActive
+            ? 'bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 border-slate-900 dark:border-amber-500 shadow-sm'
+            : 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-amber-400'
+        }`;
+        btn.innerHTML = `
+          <div class="font-extrabold text-xs sm:text-sm leading-tight">${escapeHtml(tank.name)}</div>
+          <div class="text-[10px] opacity-80 font-semibold mt-0.5">${formatNum(pct, 0)}% • ${formatVol(gross, false)}</div>
+        `;
+        btn.addEventListener('click', () => {
+          prefs.activeTankId = tank.id;
+          saveState();
+          renderAll();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function renderTankSVG(tank, grossLiters, capLiters) {
+      const g = document.getElementById('tankSvgGroup');
+      const maxH = getMaxDepthCm(tank);
+      const fillRatio = maxH > 0 ? Math.max(0, Math.min(1, (tank.depthCm || 0) / maxH)) : 0;
+      const deadDepthCm = tank.deadStock > 0 ? calculateDepthCmFromVolume(tank, tank.deadStock) : 0;
+      const deadRatio = maxH > 0 ? Math.max(0, Math.min(1, deadDepthCm / maxH)) : 0;
+
+      const isLow = tank.depthCm > 0 && tank.deadStock > 0 && grossLiters <= tank.deadStock * 1.15;
+      const gradId = isLow ? 'url(#fuelLowGrad)' : 'url(#fuelGrad)';
+
+      if (tank.orientation === 'horizontal') {
+        const x = 40, y = 25, w = 280, h = 140;
+        const fillH = h * fillRatio;
+        const fillY = y + h - fillH;
+        const deadH = h * deadRatio;
+        const deadY = y + h - deadH;
+
+        g.innerHTML = `
+          <!-- Support Legs -->
+          <rect x="78" y="160" width="18" height="22" rx="4" fill="#64748b" />
+          <rect x="264" y="160" width="18" height="22" rx="4" fill="#64748b" />
+          <!-- Fill Port Top -->
+          <rect x="168" y="11" width="24" height="16" rx="3" fill="#475569" />
+          <rect x="163" y="8" width="34" height="6" rx="3" fill="#334155" />
+
+          <!-- Empty Tank Shell -->
+          <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="56" ry="70" fill="#e2e8f0" class="dark:fill-slate-800" />
+
+          <!-- Clipped Liquid & Dead Stock Zone -->
+          <g clip-path="url(#horizClip)">
+            ${fillH > 0 ? `
+              <rect x="${x}" y="${fillY}" width="${w}" height="${fillH + 2}" fill="${gradId}" style="transition: all 0.25s ease-out;" />
+              <line x1="${x}" y1="${fillY}" x2="${x + w}" y2="${fillY}" stroke="#fef3c7" stroke-width="2.5" opacity="0.85" class="liquid-surface" />
+            ` : ''}
+            ${deadH > 0 ? `
+              <rect x="${x}" y="${deadY}" width="${w}" height="${deadH}" fill="rgba(239,68,68,0.22)" />
+              <line x1="${x}" y1="${deadY}" x2="${x + w}" y2="${deadY}" stroke="#ef4444" stroke-width="2" stroke-dasharray="6,4" />
+            ` : ''}
+            <!-- Sheen -->
+            <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#tankSheen)" />
+          </g>
+
+          <!-- Outer Stroke -->
+          <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="56" ry="70" fill="none" stroke="#475569" stroke-width="3.5" />
+          <!-- Vertical Dipstick Ruler Marker -->
+          <line x1="180" y1="${y}" x2="180" y2="${y + h}" stroke="rgba(15,23,42,0.22)" stroke-width="1.5" stroke-dasharray="3,4" />
+        `;
+      } else {
+        const x = 115, y = 18, w = 130, h = 154;
+        const fillH = h * fillRatio;
+        const fillY = y + h - fillH;
+        const deadH = h * deadRatio;
+        const deadY = y + h - deadH;
+
+        g.innerHTML = `
+          <!-- Base Platform -->
+          <rect x="98" y="172" width="164" height="10" rx="4" fill="#64748b" />
+          <!-- Empty Vertical Tank -->
+          <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="18" ry="12" fill="#e2e8f0" class="dark:fill-slate-800" />
+          <!-- Clipped Liquid -->
+          <g clip-path="url(#vertClip)">
+            ${fillH > 0 ? `
+              <rect x="${x}" y="${fillY}" width="${w}" height="${fillH + 2}" fill="${gradId}" style="transition: all 0.25s ease-out;" />
+              <line x1="${x}" y1="${fillY}" x2="${x + w}" y2="${fillY}" stroke="#fef3c7" stroke-width="2.5" opacity="0.85" class="liquid-surface" />
+            ` : ''}
+            ${deadH > 0 ? `
+              <rect x="${x}" y="${deadY}" width="${w}" height="${deadH}" fill="rgba(239,68,68,0.22)" />
+              <line x1="${x}" y1="${deadY}" x2="${x + w}" y2="${deadY}" stroke="#ef4444" stroke-width="2" stroke-dasharray="6,4" />
+            ` : ''}
+            <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#tankSheen)" />
+          </g>
+          <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="18" ry="12" fill="none" stroke="#475569" stroke-width="3.5" />
+        `;
+      }
+    }
+
+    function renderActiveTank() {
+      const tank = getActiveTank();
+      const t = I18N[prefs.lang];
+      const maxH = getMaxDepthCm(tank);
+      const capL = getTotalCapacityLiters(tank);
+      const grossL = calculateVolumeLiters(tank, tank.depthCm);
+      const netL = Math.max(0, grossL - tank.deadStock);
+      const pct = capL > 0 ? (grossL / capL) * 100 : 0;
+      const deadDepthCm = tank.deadStock > 0 ? calculateDepthCmFromVolume(tank, tank.deadStock) : 0;
+
+      document.getElementById('activeTankName').textContent = tank.name;
+      document.getElementById('activeTankBadge').textContent = tank.orientation === 'horizontal' ? t.horizontal : t.vertical;
+      document.getElementById('activeTankDims').textContent = `L: ${formatNum(tank.length, 1)} cm • Ø: ${formatNum(tank.diameter, 1)} cm`;
+      document.getElementById('svgMaxDepthText').textContent = `Max: ${formatDepth(maxH, false)}`;
+      document.getElementById('svgLegendDead').style.visibility = tank.deadStock > 0 ? 'visible' : 'hidden';
+
+      // Depth input labels & slider bounds
+      const unitStr = prefs.depthUnit === 'cm' ? 'cm' : 'in';
+      const maxDisplay = prefs.depthUnit === 'cm' ? maxH : maxH / CM_PER_INCH;
+      const curDisplay = prefs.depthUnit === 'cm' ? (tank.depthCm || 0) : (tank.depthCm || 0) / CM_PER_INCH;
+
+      document.getElementById('filledDepthLabel').textContent = `${t.filledDepth} (${unitStr})`;
+      document.getElementById('depthHint').textContent = `0 – ${formatNum(maxDisplay, 1)} ${unitStr}`;
+
+      const depthInput = document.getElementById('depthNumberInput');
+      if (document.activeElement !== depthInput) {
+        depthInput.value = curDisplay > 0 ? Number(curDisplay.toFixed(2)) : '';
+      }
+
+      const slider = document.getElementById('depthSlider');
+      slider.max = maxH;
+      slider.value = Math.max(0, Math.min(maxH, tank.depthCm || 0));
+
+      // Reverse mode labels
+      const volUnitStr = prefs.volUnit === 'L' ? 'Liters' : 'US Gal';
+      const maxVolDisplay = prefs.volUnit === 'L' ? capL : capL / LITERS_PER_GALLON;
+      document.getElementById('targetVolLabel').textContent = `${t.targetVol} (${volUnitStr})`;
+      document.getElementById('reverseHint').textContent = `Max: ${formatVol(capL, false)}`;
+      const targetVolInput = document.getElementById('targetVolInput');
+      targetVolInput.max = maxVolDisplay;
+      if (prefs.mode === 'reverse' && document.activeElement !== targetVolInput) {
+        const curVolDisplay = prefs.volUnit === 'L' ? grossL : grossL / LITERS_PER_GALLON;
+        targetVolInput.value = curVolDisplay > 0 ? Number(curVolDisplay.toFixed(2)) : '';
+      }
+      document.getElementById('requiredDepthVal').textContent = tank.depthCm > 0 ? formatDepth(tank.depthCm, false) : '-';
+
+      // Percentage & low stock badge
+      const isLow = tank.depthCm > 0 && tank.deadStock > 0 && grossL <= tank.deadStock * 1.15;
+      const pctBadge = document.getElementById('percentBadge');
+      pctBadge.textContent = `${formatNum(pct, 1)}%`;
+      pctBadge.className = `absolute top-3 right-3 px-3 py-1 rounded-full text-sm font-extrabold shadow-sm text-white ${
+        isLow ? 'bg-red-600' : pct >= 50 ? 'bg-emerald-600' : pct > 0 ? 'bg-amber-600' : 'bg-slate-500'
+      }`;
+      document.getElementById('deadStockBadge').classList.toggle('hidden', !isLow);
+
+      // Metric values
+      document.getElementById('valTotalCap').textContent = formatVol(capL, false);
+      document.getElementById('valDeadStock').textContent = tank.deadStock > 0 ? formatVol(tank.deadStock, false) : '-';
+      document.getElementById('valDeadDepth').textContent = tank.deadStock > 0 ? `≈ ${formatDepth(deadDepthCm, false)}` : '';
+      document.getElementById('valGrossVol').textContent = formatVol(grossL, true);
+      document.getElementById('valNetVol').textContent = grossL > 0 ? formatVol(netL, true) : '-';
+
+      // Highlight net card red if below dead stock
+      const netCard = document.getElementById('netCard');
+      if (isLow) {
+        netCard.className = 'rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-300 dark:border-red-800 p-3';
+      } else {
+        netCard.className = 'rounded-xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/50 p-3';
+      }
+
+      renderTankSVG(tank, grossL, capL);
+    }
+
+    function renderSummaryAndTable() {
+      let totalCap = 0;
+      let totalGross = 0;
+      let totalNet = 0;
+      const lowNames = [];
+      const tbody = document.getElementById('overviewTableBody');
+      tbody.innerHTML = '';
+
+      tanks.forEach(tank => {
+        const cap = getTotalCapacityLiters(tank);
+        const gross = calculateVolumeLiters(tank, tank.depthCm);
+        const net = Math.max(0, gross - tank.deadStock);
+        const pct = cap > 0 ? (gross / cap) * 100 : 0;
+
+        totalCap += cap;
+        totalGross += gross;
+        totalNet += net;
+
+        const isLow = tank.depthCm > 0 && tank.deadStock > 0 && gross <= tank.deadStock * 1.15;
+        if (isLow) lowNames.push(tank.name);
+
+        const tr = document.createElement('tr');
+        tr.className = `cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/60 transition ${
+          tank.id === prefs.activeTankId ? 'bg-amber-50/60 dark:bg-amber-950/20' : ''
+        }`;
+        tr.innerHTML = `
+          <td class="py-2.5 pr-2 font-bold text-slate-900 dark:text-white">${escapeHtml(tank.name)}</td>
+          <td class="py-2.5 px-2 text-right font-medium text-slate-600 dark:text-slate-300">${formatDepth(tank.depthCm, true)}</td>
+          <td class="py-2.5 px-2 text-right font-bold text-amber-700 dark:text-amber-400">${formatVol(gross, true)}</td>
+          <td class="py-2.5 px-2 text-right font-bold ${isLow ? 'text-red-600 dark:text-red-400' : 'text-emerald-700 dark:text-emerald-400'}">${gross > 0 ? formatVol(net, true) : '-'}</td>
+          <td class="py-2.5 pl-2 text-right font-bold">${gross > 0 ? formatNum(pct, 1) + '%' : '-'}</td>
+        `;
+        tr.addEventListener('click', () => {
+          prefs.activeTankId = tank.id;
+          saveState();
+          renderAll();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById('sumGrossVal').textContent = formatVol(totalGross, true);
+      document.getElementById('sumNetVal').textContent = formatVol(totalNet, true);
+      document.getElementById('sumCapVal').textContent = formatVol(totalCap, false);
+
+      const alertBanner = document.getElementById('lowStockBanner');
+      if (lowNames.length > 0) {
+        alertBanner.classList.remove('hidden');
+        document.getElementById('lowStockText').textContent = I18N[prefs.lang].lowStockAlert(lowNames.join(', '));
+      } else {
+        alertBanner.classList.add('hidden');
+      }
+    }
+
+    function renderHistory() {
+      const container = document.getElementById('historyList');
+      const t = I18N[prefs.lang];
+      if (!historyLogs.length) {
+        container.innerHTML = `<p class="text-xs text-slate-500 dark:text-slate-400 text-center py-4">${t.noHistory}</p>`;
+        return;
+      }
+
+      container.innerHTML = historyLogs.slice(0, 30).map((item) => {
+        const deltaHtml = item.deltaLiters !== null
+          ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${
+              item.deltaLiters > 0
+                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                : item.deltaLiters < 0
+                ? 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300'
+                : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+            }">${item.deltaLiters > 0 ? '+' : ''}${formatNum(prefs.volUnit === 'L' ? item.deltaLiters : item.deltaLiters / LITERS_PER_GALLON, 1)} ${prefs.volUnit === 'L' ? 'L' : 'gal'}</span>`
+          : '';
+
+        return `
+          <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-3 flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-extrabold text-sm text-slate-900 dark:text-white">${escapeHtml(item.tankName)}</span>
+                <span class="text-xs font-bold text-amber-700 dark:text-amber-400">${formatVol(item.grossLiters, false)}</span>
+                ${deltaHtml}
+              </div>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                Depth: ${formatDepth(item.depthCm, false)} • Net: ${formatVol(item.netLiters, false)}
+              </p>
+              ${item.note ? `<p class="text-xs text-slate-700 dark:text-slate-300 mt-1 italic">"${escapeHtml(item.note)}"</p>` : ''}
+            </div>
+            <span class="text-[10px] font-medium text-slate-400 shrink-0 text-right">${item.timeStr}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAll() {
+      renderLanguage();
+      renderUnitButtons();
+      renderTankTabs();
+      renderActiveTank();
+      renderSummaryAndTable();
+      renderHistory();
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    // =========================================================
+    // REPORT COPY (Viber / Telegram Ready)
+    // =========================================================
+    function copyReport() {
+      const now = new Date();
+      const dateStr = now.toLocaleString();
+      let lines = [
+        `FUEL TANK REPORT`,
+        `Date: ${dateStr}`,
+        `--------------------------`
+      ];
+      let totalGross = 0;
+      let totalNet = 0;
+
+      tanks.forEach(tank => {
+        const cap = getTotalCapacityLiters(tank);
+        const gross = calculateVolumeLiters(tank, tank.depthCm);
+        const net = Math.max(0, gross - tank.deadStock);
+        const pct = cap > 0 ? (gross / cap) * 100 : 0;
+        totalGross += gross;
+        totalNet += net;
+
+        lines.push(`${tank.name}:`);
+        lines.push(`  Depth: ${formatDepth(tank.depthCm, false)} (${formatNum(pct, 1)}%)`);
+        lines.push(`  Measured: ${formatVol(gross, false)}`);
+        if (tank.deadStock > 0) {
+          lines.push(`  Dead Stock: ${formatVol(tank.deadStock, false)}`);
+        }
+        lines.push(`  Net Usable: ${formatVol(net, false)}`);
+      });
+
+      lines.push(`--------------------------`);
+      lines.push(`TOTAL Measured: ${formatVol(totalGross, false)}`);
+      lines.push(`TOTAL Net Usable: ${formatVol(totalNet, false)}`);
+
+      const text = lines.join('\n');
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(I18N[prefs.lang].copiedMsg);
+      } catch {
+        showToast('Could not copy report.');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // =========================================================
+    // MODAL LOGIC (Add / Edit / Delete Tank)
+    // =========================================================
+    const modal = document.getElementById('tankModal');
+    const tankForm = document.getElementById('tankForm');
+
+    function openTankModal(tank = null) {
+      editingTankId = tank ? tank.id : null;
+      document.getElementById('modalTitle').textContent = tank ? 'Edit Tank' : 'Add Custom Tank';
+      document.getElementById('mName').value = tank ? tank.name : '';
+      document.getElementById('mOrient').value = tank ? tank.orientation : 'horizontal';
+      document.getElementById('mLength').value = tank ? tank.length : '';
+      document.getElementById('mDiameter').value = tank ? tank.diameter : '';
+      document.getElementById('mDeadStock').value = tank ? tank.deadStock : 0;
+      document.getElementById('deleteTankBtn').classList.toggle('hidden', !tank || tanks.length <= 1);
+      modal.classList.remove('hidden');
+    }
+
+    function closeTankModal() {
+      modal.classList.add('hidden');
+      editingTankId = null;
+    }
+
+    // =========================================================
+    // EVENT LISTENERS
+    // =========================================================
+    document.getElementById('langToggle').addEventListener('click', () => {
+      prefs.lang = prefs.lang === 'en' ? 'mm' : 'en';
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      prefs.dark = !prefs.dark;
+      document.documentElement.classList.toggle('dark', prefs.dark);
+      saveState();
+    });
+
+    document.querySelectorAll('.depth-unit-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        prefs.depthUnit = btn.dataset.depthUnit;
+        saveState();
+        renderAll();
+      });
+    });
+
+    document.querySelectorAll('.vol-unit-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        prefs.volUnit = btn.dataset.volUnit;
+        saveState();
+        renderAll();
+      });
+    });
+
+    document.getElementById('modeDepthBtn').addEventListener('click', () => {
+      prefs.mode = 'depth';
+      saveState();
+      renderUnitButtons();
+      renderActiveTank();
+    });
+
+    document.getElementById('modeReverseBtn').addEventListener('click', () => {
+      prefs.mode = 'reverse';
+      saveState();
+      renderUnitButtons();
+      renderActiveTank();
+    });
+
+    document.getElementById('depthNumberInput').addEventListener('input', (e) => {
+      const tank = getActiveTank();
+      const raw = parseFloat(e.target.value);
+      const maxH = getMaxDepthCm(tank);
+      const cm = isNaN(raw) ? 0 : (prefs.depthUnit === 'cm' ? raw : raw * CM_PER_INCH);
+      tank.depthCm = Math.max(0, Math.min(maxH, cm));
+      saveState();
+      renderTankTabs();
+      renderActiveTank();
+      renderSummaryAndTable();
+    });
+
+    document.getElementById('depthSlider').addEventListener('input', (e) => {
+      const tank = getActiveTank();
+      tank.depthCm = parseFloat(e.target.value) || 0;
+      saveState();
+      renderTankTabs();
+      renderActiveTank();
+      renderSummaryAndTable();
+    });
+
+    document.getElementById('clearDepthBtn').addEventListener('click', () => {
+      const tank = getActiveTank();
+      tank.depthCm = 0;
+      document.getElementById('depthNumberInput').value = '';
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('targetVolInput').addEventListener('input', (e) => {
+      const tank = getActiveTank();
+      const raw = parseFloat(e.target.value);
+      const liters = isNaN(raw) ? 0 : (prefs.volUnit === 'L' ? raw : raw * LITERS_PER_GALLON);
+      tank.depthCm = calculateDepthCmFromVolume(tank, liters);
+      saveState();
+      renderTankTabs();
+      renderActiveTank();
+      renderSummaryAndTable();
+    });
+
+    document.getElementById('saveReadingBtn').addEventListener('click', () => {
+      const tank = getActiveTank();
+      const grossLiters = calculateVolumeLiters(tank, tank.depthCm);
+      const netLiters = Math.max(0, grossLiters - tank.deadStock);
+      const note = document.getElementById('readingNoteInput').value.trim();
+
+      // Calculate delta vs most recent reading for the same tank
+      const prev = historyLogs.find(item => item.tankId === tank.id);
+      const deltaLiters = prev ? (grossLiters - prev.grossLiters) : null;
+
+      const now = new Date();
+      historyLogs.unshift({
+        id: 'log-' + Date.now(),
+        tankId: tank.id,
+        tankName: tank.name,
+        depthCm: tank.depthCm,
+        grossLiters,
+        netLiters,
+        deltaLiters,
+        note,
+        timeStr: now.toLocaleString(undefined, {
+          month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+        })
+      });
+
+      document.getElementById('readingNoteInput').value = '';
+      saveState();
+      renderHistory();
+      showToast(I18N[prefs.lang].savedMsg);
+    });
+
+    document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+      if (!historyLogs.length) return;
+      historyLogs = [];
+      saveState();
+      renderHistory();
+      showToast('History cleared.');
+    });
+
+    document.getElementById('copyReportBtn').addEventListener('click', copyReport);
+    document.getElementById('addTankBtn').addEventListener('click', () => openTankModal(null));
+    document.getElementById('editTankBtn').addEventListener('click', () => openTankModal(getActiveTank()));
+    document.getElementById('closeModalBtn').addEventListener('click', closeTankModal);
+    document.getElementById('cancelModalBtn').addEventListener('click', closeTankModal);
+
+    tankForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('mName').value.trim();
+      const orientation = document.getElementById('mOrient').value;
+      const length = parseFloat(document.getElementById('mLength').value);
+      const diameter = parseFloat(document.getElementById('mDiameter').value);
+      const deadStock = Math.max(0, parseFloat(document.getElementById('mDeadStock').value) || 0);
+
+      if (!name || !length || !diameter) return;
+
+      if (editingTankId) {
+        const idx = tanks.findIndex(t => t.id === editingTankId);
+        if (idx !== -1) {
+          tanks[idx] = { ...tanks[idx], name, orientation, length, diameter, deadStock };
+          const maxH = getMaxDepthCm(tanks[idx]);
+          if (tanks[idx].depthCm > maxH) tanks[idx].depthCm = maxH;
+        }
+      } else {
+        const newTank = {
+          id: 'tank-' + Date.now(),
+          name,
+          orientation,
+          length,
+          diameter,
+          deadStock,
+          depthCm: 0
+        };
+        tanks.push(newTank);
+        prefs.activeTankId = newTank.id;
+      }
+
+      saveState();
+      closeTankModal();
+      renderAll();
+      showToast('Tank saved.');
+    });
+
+    document.getElementById('deleteTankBtn').addEventListener('click', () => {
+      if (!editingTankId || tanks.length <= 1) return;
+      tanks = tanks.filter(t => t.id !== editingTankId);
+      if (!tanks.some(t => t.id === prefs.activeTankId)) {
+        prefs.activeTankId = tanks[0].id;
+      }
+      saveState();
+      closeTankModal();
+      renderAll();
+      showToast('Tank deleted.');
+    });
+
+    // Initial render
+    renderAll();
+  </script>
+</body>
+</html>
